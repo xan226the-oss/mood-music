@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>氛围音乐生成器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1c1c26;
+      --border: rgba(255,255,255,0.07);
+      --border-active: rgba(255,255,255,0.18);
+      --text: #f0f0f5;
+      --text-muted: rgba(240,240,245,0.45);
+      --text-sub: rgba(240,240,245,0.65);
+      --accent: #7c6bff;
+      --accent-glow: rgba(124,107,255,0.25);
+      --radius: 14px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Noto Sans SC', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1.25rem 5rem;
+    }
+
+    /* header */
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      font-weight: 400;
+    }
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin-bottom: 0.75rem;
+    }
+    h1 span { color: var(--accent); }
+    .tagline {
+      font-size: 15px;
+      color: var(--text-muted);
+      font-weight: 300;
+    }
+
+    /* main card */
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 2rem;
+    }
+
+    .section-label {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    /* mood grid */
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 2rem;
+    }
+    .mood-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 0.5rem;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.2s, background 0.2s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mood-btn:hover { border-color: var(--border-active); }
+    .mood-btn:active { transform: scale(0.97); }
+    .mood-btn.active {
+      border-color: var(--accent);
+      background: rgba(124,107,255,0.08);
+    }
+    .mood-icon { font-size: 22px; margin-bottom: 6px; display: block; }
+    .mood-label {
+      font-size: 13px;
+      color: var(--text-sub);
+      font-weight: 400;
+    }
+    .mood-btn.active .mood-label { color: #a89dff; }
+
+    /* intensity */
+    .intensity-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 2rem;
+    }
+    input[type=range] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 3px;
+      background: var(--border-active);
+      border-radius: 2px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: none;
+    }
+    .intensity-val {
+      font-size: 13px;
+      color: var(--text-sub);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    /* generate button */
+    .gen-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: var(--radius);
+      border: 1px solid var(--accent);
+      background: rgba(124,107,255,0.1);
+      color: #a89dff;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-family: inherit;
+      letter-spacing: 0.02em;
+    }
+    .gen-btn:hover { background: rgba(124,107,255,0.18); }
+    .gen-btn:active { transform: scale(0.99); }
+
+    /* divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.75rem 0;
+    }
+
+    /* result */
+    .result { display: none; }
+    .result.visible { display: block; }
+    .result-name {
+      font-size: 18px;
+      font-weight: 400;
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+    .result-desc {
+      font-size: 14px;
+      color: var(--text-sub);
+      line-height: 1.7;
+      margin-bottom: 1rem;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 1.25rem;
+    }
+    .tag {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(124,107,255,0.35);
+      color: #a89dff;
+      letter-spacing: 0.04em;
+    }
+
+    /* player */
+    .player {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+    }
+    .play-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border-active);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+      color: var(--text);
+    }
+    .play-btn:hover { border-color: var(--accent); }
+    .play-btn svg { width: 16px; height: 16px; fill: currentColor; }
+    .progress-wrap { flex: 1; }
+    .progress-bar {
+      width: 100%;
+      height: 3px;
+      background: var(--border-active);
+      border-radius: 2px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.1s linear;
+      border-radius: 2px;
+      box-shadow: 0 0 6px var(--accent-glow);
+    }
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* loading */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 1.25rem 0 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .loading.visible { display: block; }
+    .loading-dots::after {
+      content: '';
+      animation: dots 1.2s steps(3, end) infinite;
+    }
+    @keyframes dots {
+      0%,20% { content: '.'; }
+      40%,60% { content: '..'; }
+      80%,100% { content: '...'; }
+    }
+
+    /* ambient visual */
+    .ambient-orb {
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(124,107,255,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      transition: opacity 1s;
+      opacity: 0;
+    }
+    .ambient-orb.active { opacity: 1; }
+
+    footer {
+      margin-top: 3rem;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb" id="orb"></div>
+
+  <header>
+    <p class="eyebrow">Vibe Coding Project</p>
+    <h1>氛围<span>音乐</span>生成器</h1>
+    <p class="tagline">选择你的心情，生成专属背景音效</p>
+  </header>
+
+  <div class="card">
+    <p class="section-label">心情</p>
+    <div class="mood-grid" id="moodGrid">
+      <button class="mood-btn" data-mood="专注" data-en="focus">
+        <span class="mood-icon">🧠</span>
+        <span class="mood-label">专注</span>
+      </button>
+      <button class="mood-btn" data-mood="放松" data-en="relax">
+        <span class="mood-icon">🌿</span>
+        <span class="mood-label">放松</span>
+      </button>
+      <button class="mood-btn" data-mood="能量" data-en="energy">
+        <span class="mood-icon">⚡</span>
+        <span class="mood-label">能量</span>
+      </button>
+      <button class="mood-btn" data-mood="忧郁" data-en="melancholy">
+        <span class="mood-icon">🌧</span>
+        <span class="mood-label">忧郁</span>
+      </button>
+      <button class="mood-btn" data-mood="浪漫" data-en="romantic">
+        <span class="mood-icon">🌸</span>
+        <span class="mood-label">浪漫</span>
+      </button>
+      <button class="mood-btn" data-mood="神秘" data-en="mystery">
+        <span class="mood-icon">🌙</span>
+        <span class="mood-label">神秘</span>
+      </button>
+    </div>
+
+    <p class="section-label">强度</p>
+    <div class="intensity-row">
+      <input type="range" min="1" max="5" value="3" step="1" id="intensity" />
+      <span class="intensity-val" id="intensityLabel">中等</span>
+    </div>
+
+    <button class="gen-btn" id="genBtn">生成氛围音效 →</button>
+
+    <div class="loading" id="loading">
+      <span class="loading-dots">正在为你创作音乐氛围</span>
+    </div>
+
+    <div class="result" id="result">
+      <div class="divider"></div>
+      <p class="result-name" id="resultName"></p>
+      <p class="result-desc" id="resultDesc"></p>
+      <div class="tags" id="resultTags"></div>
+      <div class="player">
+        <button class="play-btn" id="playBtn" aria-label="播放/暂停">
+          <svg id="playIcon" viewBox="0 0 16 16"><path d="M3 2.5l10 5.5-10 5.5z"/></svg>
+        </button>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="time-row">
+            <span id="timeCur">0:00</span>
+            <span id="timeTotal">3:00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>用 Claude · Vibe Coding 构建</footer>
+
+  <script>
+    const intensityLabels = ['极轻', '轻柔', '中等', '较强', '强烈'];
+    const intensityEl = document.getElementById('intensity');
+    const intensityLabelEl = document.getElementById('intensityLabel');
+    intensityEl.addEventListener('input', () => {
+      intensityLabelEl.textContent = intensityLabels[parseInt(intensityEl.value) - 1];
+    });
+
+    let selectedMood = null;
+    document.querySelectorAll('.mood-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedMood = { zh: btn.dataset.mood, en: btn.dataset.en };
+      });
+    });
+
+    // Audio engine
+    let audioCtx = null;
+    let isPlaying = false;
+    let sources = [];
+    let progressInterval = null;
+    let elapsed = 0;
+    const DURATION = 180;
+
+    function stopAll() {
+      sources.forEach(s => { try { s.stop(); } catch(e){} });
+      sources = [];
+      clearInterval(progressInterval);
+      isPlaying = false;
+      document.getElementById('playIcon').innerHTML = '<path d="M3 2.5l10 5.5-10 5.5z"/>';
+      document.getElementById('orb').classList.remove('active');
+    }
+
+    function fmt(s) {
+      return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    }
+
+    function startProgress() {
+      const fill = document.getElementById('progressFill');
+      const cur = document.getElementById('timeCur');
+      document.getElementById('timeTotal').textContent = fmt(DURATION);
+      elapsed = 0;
+      clearInterval(progressInterval);
+      progressInterval = setInterval(() => {
+        elapsed += 0.1;
+        if (elapsed >= DURATION) { stopAll(); fill.style.width = '0%'; cur.textContent = '0:00'; return; }
+        fill.style.width = Math.round((elapsed / DURATION) * 100) + '%';
+        cur.textContent = fmt(elapsed);
+      }, 100);
+    }
+
+    function playAmbient(mood, intensity) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      stopAll();
+      const vol = 0.08 + (intensity - 1) * 0.04;
+      const configs = {
+        focus:      [{type:'sine', freq:40, vol:vol*0.6},{type:'sine', freq:80, vol:vol*0.4},{type:'sine', freq:432, vol:vol*0.15}],
+        relax:      [{type:'sine', freq:30, vol:vol*0.7},{type:'sine', freq:60, vol:vol*0.3},{type:'sine', freq:528, vol:vol*0.1}],
+        energy:     [{type:'sawtooth', freq:55, vol:vol*0.4},{type:'square', freq:110, vol:vol*0.2},{type:'sine', freq:220, vol:vol*0.25}],
+        melancholy: [{type:'sine', freq:36, vol:vol*0.8},{type:'sine', freq:72, vol:vol*0.2}],
+        romantic:   [{type:'sine', freq:45, vol:vol*0.5},{type:'sine', freq:90, vol:vol*0.3},{type:'sine', freq:396, vol:vol*0.15}],
+        mystery:    [{type:'sine', freq:25, vol:vol*0.9},{type:'sine', freq:50, vol:vol*0.2},{type:'sine', freq:100, vol:vol*0.1}]
+      };
+      const cfg = configs[mood] || configs.focus;
+      cfg.forEach(c => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.value = 0.1 + Math.random() * 0.2;
+        lfoGain.gain.value = c.freq * 0.005;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        osc.type = c.type;
+        osc.frequency.value = c.freq;
+        gain.gain.setValueAtTime(0, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(c.vol, audioCtx.currentTime + 2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        lfo.start(); osc.start();
+        sources.push(osc); sources.push(lfo);
+      });
+      isPlaying = true;
+      document.getElementById('playIcon').innerHTML = '<path d="M4 2h3v12H4zm5 0h3v12H9z"/>';
+      document.getElementById('orb').classList.add('active');
+      startProgress();
+    }
+
+    document.getElementById('playBtn').addEventListener('click', () => {
+      if (!selectedMood) return;
+      if (isPlaying) { stopAll(); }
+      else { playAmbient(selectedMood.en, parseInt(intensityEl.value)); }
+    });
+
+    const resultData = {
+      focus:      { name: '深度专注流', desc: '低频 40Hz Theta 波混合 432Hz 调音频率，帮助大脑进入心流状态。背景白噪音轻柔包裹，屏蔽外界干扰。', tags: ['Theta 波', '白噪音', '心流状态', 'Lo-fi'] },
+      relax:      { name: '森林慢呼吸', desc: '自然环境拟音与 528Hz 疗愈频率结合，模拟雨后森林的静谧感。节奏随呼吸同频，自然放慢心率。', tags: ['528Hz', '自然音', '疗愈', 'Ambient'] },
+      energy:     { name: '晨间觉醒', desc: '渐进式节奏起伏，从低频到高频逐步激活，搭配电子合成器脉冲，激发行动力与专注力。', tags: ['渐进节奏', '合成器', '激活', 'Cinematic'] },
+      melancholy: { name: '雨窗独处', desc: '轻柔低频弦乐与钢琴单音交替，保留适度忧郁情绪的同时不过度沉溺，适合创作与思考。', tags: ['弦乐', '钢琴', '情绪陪伴', 'Neo-Classical'] },
+      romantic:   { name: '黄昏咖啡馆', desc: '396Hz 解脱频率与轻爵士节拍融合，营造温暖慵懒的黄昏氛围，如同窗边的阳光与咖啡香。', tags: ['396Hz', '爵士', '温暖', 'Bossa Nova'] },
+      mystery:    { name: '午夜漂流', desc: '极低频次声波铺底，神秘的弦乐拨弦点缀其中，时间感被刻意模糊，适合深夜探索与想象。', tags: ['次声波', '弦乐', '深夜', 'Dark Ambient'] }
+    };
+
+    document.getElementById('genBtn').addEventListener('click', async () => {
+      if (!selectedMood) { alert('请先选择一个心情'); return; }
+      document.getElementById('loading').classList.add('visible');
+      document.getElementById('result').classList.remove('visible');
+      await new Promise(r => setTimeout(r, 900));
+      document.getElementById('loading').classList.remove('visible');
+      const data = resultData[selectedMood.en];
+      const intensity = parseInt(intensityEl.value);
+      document.getElementById('resultName').textContent = data.name + '  ·  ' + intensityLabels[intensity - 1] + '强度';
+      document.getElementById('resultDesc').textContent = data.desc;
+      const tagsEl = document.getElementById('resultTags');
+      tagsEl.innerHTML = '';
+      data.tags.forEach(t => {
+        const span = document.createElement('span');
+        span.className = 'tag';
+        span.textContent = t;
+        tagsEl.appendChild(span);
+      });
+      document.getElementById('result').classList.add('visible');
+      playAmbient(selectedMood.en, intensity);
+    });
+  </script>
+</body>
+</html>
